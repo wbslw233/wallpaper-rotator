@@ -101,6 +101,7 @@
   .pinfo{font-size:12px;color:var(--muted);margin-top:16px;font-family:var(--mono);line-height:1.7}
   .plink{font-size:12px;color:var(--accent);padding:12px 0;text-align:center}
   .reset{font-size:13px;color:var(--muted);padding:6px 8px}
+  .cbtn{font-size:13px;color:var(--accent);padding:6px 8px}
   .cactions{
     display:flex;align-items:center;gap:10px;
     padding:14px 24px 16px;border-top:1px solid var(--line3);
@@ -125,7 +126,8 @@
 
 <div class="doc">
   <h1>调整构图 · 改后</h1>
-  <p>横屏双栏、预览吃满剩余空间、填充方式 1×4 竖排、底部通栏操作条、顶栏「重置」。尺寸均为实机的一半。</p>
+  <p>横屏双栏、预览吃满剩余空间、填充方式 1×4 竖排、底部通栏操作条、顶栏「全图 / 重置」。尺寸均为实机的一半。</p>
+  <p>「全图」（v0.17）只在裁剪方式下出现：点开后预览框里换成完整原图，白框标出壁纸实际会显示的那块、框外压暗，仍可直接拖动取景 —— 以前只能靠猜裁掉了什么。切到拉伸/适应/平铺会自动退出全图。</p>
 </div>
 
 <section class="case">
@@ -160,6 +162,7 @@
           <div class="ctitle">1787540725150.jpg</div>
           <div class="csub">${src} · 裁剪</div>
         </div>
+        <div class="cbtn">全图</div>
         <div class="reset">重置</div>
       </div>`;
 
