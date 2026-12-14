@@ -1,0 +1,21 @@
+# Android / Gradle 产物
+build/
+.gradle/
+.kotlin/
+local.properties
+captures/
+.cxx/
+*.hprof
+*.iml
+.idea/
+
+# APK 走 GitHub Releases，不进仓库
+dist/
+*.apk
+*.aab
+
+# 临时文件
+*.log
+u*.xml
+.DS_Store
+Thumbs.db

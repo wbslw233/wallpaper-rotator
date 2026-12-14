@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">随机壁纸</string>
+    <string name="notif_channel_name">壁纸轮换</string>
+    <string name="notif_title">随机壁纸正在运行</string>
+    <string name="notif_text">灭屏时自动更换锁屏与桌面壁纸</string>
+    <string name="tile_label">换一张</string>
+</resources>

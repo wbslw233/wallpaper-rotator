@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>随机壁纸 · 导入预览（改后）</title>
+<style>
+  :root{
+    --ink:#0B0C0F; --panel:#131519; --raise:#1A1D23;
+    --line:#23262C; --line2:rgba(255,255,255,.11);
+    --text:#E7E9ED; --muted:#868C96; --dim:#5C6169;
+    --accent:#4FD1A5; --onaccent:#06110D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{background:#06070A;color:#E7E9ED;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:56px 40px 96px}
+  .doc{max-width:1440px;margin:0 auto 40px}
+  .doc h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .doc p{font-size:13px;color:#868C96;margin-top:8px;line-height:1.7;max-width:74ch}
+
+  .case{max-width:1440px;margin:0 auto 60px}
+  .case-label{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .case-label b{font-size:15px;font-weight:600}
+  .case-label span{font-size:12px;color:#868C96}
+
+  .board{width:1440px;height:900px;background:var(--ink);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    display:flex;flex-direction:column;color:var(--text);isolation:isolate}
+  .board.portrait{width:900px;height:1440px}
+  .board.light{
+    --ink:#F6F6F3; --panel:#FFFFFF; --raise:#EDEDE8;
+    --line:#DEDED7; --line2:rgba(0,0,0,.12);
+    --text:#16181C; --muted:#6B7078; --dim:#8A8F97;
+    --accent:#128F6C; --onaccent:#FFFFFF;
+  }
+
+  .ibar{display:flex;align-items:center;padding:24px 28px 12px 20px}
+  .back{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:4px;color:var(--text);flex:none}
+  .itxt{flex:1;min-width:0}
+  .ititle{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .isub{font-size:12px;color:var(--muted);margin-top:3px}
+  .iact{font-size:13px;color:var(--muted);padding:6px 8px}
+  .poolinfo{padding:4px 20px 16px;font-size:13px;color:var(--text)}
+
+  .igrid{
+    flex:1;min-height:0;overflow:hidden;padding:8px 16px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:10px;align-content:start;
+  }
+
+  .card{position:relative;width:100%;padding-top:100%;border-radius:10px;overflow:hidden;background:#20242B}
+  .card .pic{position:absolute;top:0;left:0;right:0;bottom:0}
+  .card.off .pic{opacity:.32}
+  .card .scrim{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;
+    display:none;background:rgba(11,11,15,.25)}
+  .card.off .scrim{display:block}
+
+  .keep{
+    position:absolute;top:6px;right:6px;z-index:3;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--accent);border:1px solid rgba(255,255,255,.8);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;color:var(--onaccent);
+  }
+  .card.off .keep{background:rgba(0,0,0,.4);color:transparent}
+
+  .ratio{position:absolute;right:5px;bottom:5px;z-index:2;
+    font-size:11px;padding:1px 4px;border-radius:4px;
+    background:rgba(0,0,0,.55);color:rgba(255,255,255,.85)}
+
+  .ifoot{display:flex;gap:10px;align-items:center;padding:12px 16px 16px}
+  .btn{height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .btn.line{flex:1;border:1px solid var(--line2);color:var(--text)}
+  .btn.primary{flex:1.4;background:var(--accent);color:var(--onaccent);font-weight:500}
+
+  .g1{background:linear-gradient(150deg,#2B3A46,#12181C 60%,#3E2F2A)}
+  .g2{background:linear-gradient(160deg,#3B4A3A,#141A16 60%,#6B5B3E)}
+  .g3{background:linear-gradient(150deg,#4A3A46,#17121A 60%,#2E3D52)}
+  .g4{background:linear-gradient(155deg,#3F4A55,#101519 55%,#585043)}
+  .g5{background:linear-gradient(140deg,#553F35,#181210 60%,#2C3941)}
+  .g6{background:linear-gradient(150deg,#2E4A46,#0E1614 60%,#4A4335)}
+  .g7{background:linear-gradient(160deg,#43404F,#121118 60%,#33505A)}
+  .g8{background:linear-gradient(150deg,#4B4B36,#151510 60%,#3A3140)}
+</style>
+</head>
+<body>
+
+<div class="doc">
+  <h1>导入预览 · 改后四态</h1>
+  <p>改动：列数随宽度自适应、卡片改 1:1、右上角圆圈直接切换保留/排除、被排除的图只降透明不再盖文字、顶栏加「全部排除」、按钮去掉重复数字、导入时显示进度条。12 张里排除 2 张，实际导入 10 张。</p>
+</div>
+
+<section class="case"><div class="case-label"><b>横屏 · 深色</b><span>1440 × 900，6 列</span></div><div id="m1"></div></section>
+<section class="case"><div class="case-label"><b>横屏 · 浅色</b><span>1440 × 900</span></div><div id="m2"></div></section>
+<section class="case"><div class="case-label"><b>竖屏 · 深色</b><span>900 × 1440，4 列</span></div><div id="m3"></div></section>
+<section class="case"><div class="case-label"><b>竖屏 · 浅色</b><span>900 × 1440</span></div><div id="m4"></div></section>
+
+<script>
+  const TOTAL = 12;
+  const OFFLINE = new Set([3, 8]);
+  const VERT = new Set([1, 5, 9]);
+
+  function board({ portrait, light }) {
+    const el = document.createElement('div');
+    el.className = 'board' + (portrait ? ' portrait' : '') + (light ? ' light' : '');
+
+    let cards = '';
+    for (let i = 0; i < TOTAL; i++) {
+      const g = 'g' + ((i % 8) + 1);
+      const off = OFFLINE.has(i);
+      const v = VERT.has(i);
+      cards += `<div class="card ${off ? 'off' : ''}">
+        <div class="pic ${g}"></div>
+        <div class="scrim"></div>
+        <div class="keep">✓</div>
+        <div class="ratio">${v ? '竖' : '横'}</div>
+      </div>`;
+    }
+
+    el.innerHTML = `
+      <div class="ibar">
+        <div class="back"><svg width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9 2 L2 9 L9 16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="itxt">
+          <div class="ititle">确认 10 张</div>
+        </div>
+        <div class="iact">全部排除</div>
+      </div>
+      <div class="poolinfo">将导入 7 张到横屏池，3 张到竖屏池</div>
+      <div class="igrid">${cards}</div>
+      <div class="ifoot">
+        <div class="btn line">返回</div>
+        <div class="btn primary">开始导入</div>
+      </div>`;
+    return el;
+  }
+
+  document.getElementById('m1').appendChild(board({ portrait:false, light:false }));
+  document.getElementById('m2').appendChild(board({ portrait:false, light:true  }));
+  document.getElementById('m3').appendChild(board({ portrait:true,  light:false }));
+  document.getElementById('m4').appendChild(board({ portrait:true,  light:true  }));
+</script>
+</body>
+</html>

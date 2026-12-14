@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>随机壁纸 · 调整构图（改后）</title>
+<style>
+  :root{
+    --ink:#0B0C0F; --panel:#131519; --raise:#1A1D23;
+    --line:#23262C; --line2:rgba(255,255,255,.11); --line3:rgba(255,255,255,.06);
+    --text:#E7E9ED; --muted:#868C96; --dim:#5C6169;
+    --accent:#4FD1A5; --warn:#E3A24B; --cta:#4FD1A5; --oncta:#06110D;
+    --mono:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{
+    background:#06070A;color:#E7E9ED;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:56px 40px 96px;
+  }
+  .doc{max-width:1440px;margin:0 auto 40px}
+  .doc h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .doc p{font-size:13px;color:#868C96;margin-top:8px;line-height:1.7;max-width:72ch}
+
+  .case{max-width:1440px;margin:0 auto 60px}
+  .case-label{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .case-label b{font-size:15px;font-weight:600}
+  .case-label span{font-size:12px;color:#868C96}
+
+  .board{
+    width:1440px;height:900px;background:var(--ink);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    display:flex;flex-direction:column;color:var(--text);isolation:isolate;
+  }
+  .board.portrait{width:900px;height:1440px}
+  .board.light{
+    --ink:#F6F6F3; --panel:#FFFFFF; --raise:#EDEDE8;
+    --line:#DEDED7; --line2:rgba(0,0,0,.12); --line3:rgba(0,0,0,.06);
+    --text:#16181C; --muted:#6B7078; --dim:#8A8F97;
+    --accent:#128F6C; --warn:#B26F14; --cta:#128F6C; --oncta:#FFFFFF;
+  }
+
+  /* 顶栏 */
+  .cbar{display:flex;align-items:center;padding:24px 28px 12px 20px}
+  .back{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:4px;color:var(--text);flex:none}
+  .ctxt{flex:1;min-width:0}
+  .ctitle{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .csub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+  .save{font-size:13px;color:var(--accent);padding:6px 8px}
+
+  /* 预览 */
+  .stage{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;padding:0 16px}
+  .frame{position:relative;border-radius:12px;overflow:hidden;background:var(--raise)}
+  .frame .photo{position:absolute;top:0;left:0;right:0;bottom:0}
+  .frame::after{
+    content:"";position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;
+    background:radial-gradient(120% 90% at 30% 15%,rgba(255,255,255,.14),transparent 60%);
+  }
+  .board.light .frame{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .hint{
+    position:absolute;left:8px;bottom:8px;z-index:2;font-size:10px;
+    color:rgba(255,255,255,.85);background:rgba(0,0,0,.5);
+    padding:2px 6px;border-radius:4px;
+  }
+
+  /* 下方控制区 */
+  .cbody{padding:16px}
+  .info{font-size:12px;color:var(--muted)}
+  .block{
+    margin-top:10px;background:var(--panel);border-radius:16px;padding:16px;
+  }
+  .block h3{font-size:14px;font-weight:400;color:var(--text)}
+  .segs{display:flex;gap:8px;margin-top:8px}
+  .seg{
+    flex:1;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;background:var(--panel);color:var(--muted);border:1px solid var(--line);
+  }
+  .seg.act{background:var(--cta);color:var(--oncta);border-color:transparent}
+  .fhint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .row .b{flex:1;width:auto}
+  .b{
+    width:100%;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:500;
+  }
+  .b.primary{background:var(--cta);color:var(--oncta)}
+  .b.primary.fixed{width:132px;flex:none}
+  .b.line{border:1px solid var(--line2);color:var(--text)}
+  .b.plain{color:var(--text)}
+
+  /* ---- 建议版 ---- */
+  .csplit{flex:1;min-height:0;display:flex}
+  .cstage{flex:1;min-width:0;display:flex;align-items:flex-start;justify-content:center;padding:8px 24px 8px 40px}
+  .cpanel{width:240px;padding:8px 32px 20px 28px;display:flex;flex-direction:column;min-height:0}
+  .plabel{font-size:14px;color:var(--text);margin-bottom:8px}
+  .psegs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fitrow{display:flex;align-items:center;gap:10px;padding:4px 0}
+  .fitrow .k{font-size:12px;color:var(--muted)}
+  .fitrow .v{font-size:15px;color:var(--text)}
+  .fitrow .go{font-size:12px;color:var(--accent);margin-left:auto}
+  .pinfo{font-size:12px;color:var(--muted);margin-top:16px;font-family:var(--mono);line-height:1.7}
+  .plink{font-size:12px;color:var(--accent);padding:12px 0;text-align:center}
+  .reset{font-size:13px;color:var(--muted);padding:6px 8px}
+  .cactions{
+    display:flex;align-items:center;gap:10px;
+    padding:14px 24px 16px;border-top:1px solid var(--line3);
+  }
+  .cactions .spacer{flex:1}
+  .cactions .link{font-size:12px;color:var(--accent)}
+  .cactions .b{width:auto;flex:none}
+  .cactions .b.line{padding:0 22px}
+  .cactions .b.primary{padding:0 28px}
+  .seg2{
+    height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;background:var(--panel);color:var(--muted);border:1px solid var(--line);
+  }
+  .seg2.act{background:var(--raise);color:var(--accent);border-color:var(--accent)}
+
+  .p1{background:linear-gradient(145deg,#2B3A46,#0F1519 55%,#3E2F2A)}
+  .p3{background:linear-gradient(150deg,#4A3A46,#17121A 60%,#2E3D52)}
+  .pv{background:linear-gradient(165deg,#3B4A3A,#141A16 55%,#6B5B3E)}
+</style>
+</head>
+<body>
+
+<div class="doc">
+  <h1>调整构图 · 改后</h1>
+  <p>横屏双栏、预览吃满剩余空间、填充方式 1×4 竖排、底部通栏操作条、顶栏「重置」。尺寸均为实机的一半。</p>
+</div>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 深色</b><span>双栏：预览 992×620（现状 634×396）</span></div>
+  <div id="m1"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 浅色</b><span>同一套结构</span></div>
+  <div id="m2"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 深色</b><span>单列，预览 619×990（现状 396×634）</span></div>
+  <div id="m3"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 浅色</b><span>单列</span></div>
+  <div id="m4"></div>
+</section>
+
+<script>
+  function proposed({ portrait, light, poolLabel, target, src }) {
+    const el = document.createElement('div');
+    el.className = 'board' + (portrait ? ' portrait' : '') + (light ? ' light' : '');
+
+    const bar = `
+      <div class="cbar">
+        <div class="back"><svg width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9 2 L2 9 L9 16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ctxt">
+          <div class="ctitle">1787540725150.jpg</div>
+          <div class="csub">${src} · 裁剪</div>
+        </div>
+        <div class="reset">重置</div>
+      </div>`;
+
+    const frame = portrait
+      ? `<div class="frame pv" style="width:620px;height:992px"><div class="photo pv"></div><div class="hint">双指缩放 · 拖动移位</div></div>`
+      : `<div class="frame p1" style="width:1108px;height:692px"><div class="photo p1"></div><div class="hint">双指缩放 · 拖动移位</div></div>`;
+
+    // 横屏：1×4 竖排，无分组标题，首项顶边与图片顶边齐平
+    const controls = portrait
+      ? `<div class="plabel">填充方式</div>
+         <div class="psegs">
+           <div class="seg2 act">裁剪</div><div class="seg2">拉伸</div>
+           <div class="seg2">适应</div><div class="seg2">平铺</div>
+         </div>
+         <div class="fhint" style="margin-top:8px">等比放大铺满，超出部分裁掉</div>
+         <div class="pinfo">${poolLabel} ${target}　基于原图 100%</div>`
+      : `<div class="fitrow"><span class="k">填充</span><span class="v">裁剪</span><span class="go">更改</span></div>
+         <div class="fhint">等比放大铺满，超出部分裁掉</div>`;
+
+    const actions = `
+      <div class="cactions">
+        <div class="link">应用到全部 17 张</div>
+        <div class="spacer"></div>
+        <div class="b line">设为锁屏</div>
+        <div class="b line">设为桌面</div>
+        <div class="b primary">保存</div>
+      </div>`;
+
+    el.innerHTML = bar + (portrait
+      ? `<div class="cstage" style="flex:1;padding:8px 16px 16px;justify-content:center">${frame}</div>
+         <div style="padding:0 24px">${controls}</div>
+         ${actions}`
+      : `<div class="csplit">
+           <div class="cstage" style="flex-direction:column;justify-content:center">
+             ${frame}
+             <div class="pinfo" style="margin-top:10px;text-align:center">${poolLabel} ${target}　基于原图 100%</div>
+           </div>
+           <div class="cpanel">${controls}</div>
+         </div>
+         ${actions}`);
+    return el;
+  }
+
+  document.getElementById('m1').appendChild(proposed({ portrait:false, light:false, poolLabel:'横屏池', target:'2880×1800', src:'1920×1440' }));
+  document.getElementById('m2').appendChild(proposed({ portrait:false, light:true,  poolLabel:'横屏池', target:'2880×1800', src:'1920×1440' }));
+  document.getElementById('m3').appendChild(proposed({ portrait:true,  light:false, poolLabel:'竖屏池', target:'1800×2880', src:'1440×2560' }));
+  document.getElementById('m4').appendChild(proposed({ portrait:true,  light:true,  poolLabel:'竖屏池', target:'1800×2880', src:'1440×2560' }));
+
+</script>
+</body>
+</html>

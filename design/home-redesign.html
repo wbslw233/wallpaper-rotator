@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>随机壁纸 · 主页重设计</title>
+<style>
+  :root{
+    --ink:#0B0C0F;
+    --panel:#131519;
+    --raise:#1A1D23;
+    --line:rgba(255,255,255,.06);
+    --line2:rgba(255,255,255,.11);
+    --text:#E7E9ED;
+    --muted:#868C96;
+    --dim:#5C6169;
+    --accent:#4FD1A5;
+    --warn:#E3A24B;
+    --mono:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#06070A;
+    color:var(--text);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:56px 40px 96px;
+  }
+  .doc-head{max-width:1440px;margin:0 auto 40px}
+  .doc-head h1{font-size:24px;font-weight:600;letter-spacing:-.01em}
+  .doc-head p{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.7;max-width:70ch}
+
+  .case{max-width:1440px;margin:0 auto 64px}
+  .case-label{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .case-label b{font-size:17px;font-weight:600}
+  .case-label span{font-size:13px;color:var(--muted)}
+  .notes{display:flex;gap:28px;margin-top:16px;font-size:13px;color:var(--muted);line-height:1.7}
+  .notes div{flex:1}
+  .notes em{font-style:normal;color:var(--text);display:block;margin-bottom:3px;font-size:13px}
+
+  /* ---------- 画板 ---------- */
+  .board{
+    width:1440px;height:900px;
+    background:var(--ink);
+    border-radius:20px;
+    border:1px solid var(--line);
+    overflow:hidden;
+    position:relative;
+    display:flex;flex-direction:column;
+    color:var(--text);
+    isolation:isolate;
+  }
+
+  /* 通用小件 */
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+  .m{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+  .badge{
+    font-size:11px;padding:2px 7px;border-radius:999px;
+    border:1px solid var(--line2);color:var(--muted);
+  }
+  .badge.on{color:var(--accent);border-color:rgba(79,209,165,.35);background:rgba(79,209,165,.08)}
+  .badge.warn{color:var(--warn);border-color:rgba(227,162,75,.35);background:rgba(227,162,75,.08)}
+
+  .thumb{background:#20242B;position:relative;overflow:hidden}
+  .thumb::after{
+    content:"";position:absolute;top:0;left:0;right:0;bottom:0;
+    background:radial-gradient(120% 90% at 30% 15%,rgba(255,255,255,.16),transparent 60%);
+    mix-blend-mode:screen;
+  }
+  .p1{background:linear-gradient(145deg,#2B3A46,#0F1519 55%,#3E2F2A)}
+  .p2{background:linear-gradient(160deg,#3B4A3A,#141A16 60%,#6B5B3E)}
+  .p3{background:linear-gradient(150deg,#4A3A46,#17121A 60%,#2E3D52)}
+  .p4{background:linear-gradient(155deg,#3F4A55,#101519 55%,#585043)}
+  .p5{background:linear-gradient(140deg,#553F35,#181210 60%,#2C3941)}
+  .p6{background:linear-gradient(150deg,#2E4A46,#0E1614 60%,#4A4335)}
+  .p7{background:linear-gradient(160deg,#43404F,#121118 60%,#33505A)}
+  .p8{background:linear-gradient(150deg,#4B4B36,#151510 60%,#3A3140)}
+  .p9{background:linear-gradient(145deg,#37424E,#0F1216 60%,#55463C)}
+
+  /* 浅色主题：在同一块画板上覆盖变量即可级联到子元素 */
+  .board.light{
+    --ink:#F6F6F3; --panel:#FFFFFF; --raise:#EDEDE8;
+    --text:#16181C; --muted:#6B7078; --line:#DEDED7;
+    --line2:rgba(0,0,0,.12); --dim:#8A8F97;
+    --accent:#128F6C; --warn:#B26F14;
+  }
+  .board.light .btn.primary{color:var(--accent)}
+  .board.light .badge.on{border-color:rgba(18,143,108,.35);background:rgba(18,143,108,.08)}
+  .board.light .tile .nm{color:rgba(255,255,255,.75)}
+
+  /* ---------- 竖屏 ---------- */
+  .board.portrait{width:900px;height:1440px}
+  .p-head{padding:26px 26px 16px;border-bottom:1px solid var(--line)}
+  .p-top{display:flex;align-items:center;justify-content:space-between}
+  .p-title{font-size:21px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .p-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin-top:12px}
+  .p-body{flex:1;display:flex;flex-direction:column;padding:0 26px 20px;min-height:0}
+  .p-body .slot{padding:16px 0}
+  .p-actions{display:flex;gap:10px;margin-top:16px}
+  .p-actions .btn{flex:1}
+  .p-pools{display:flex;align-items:center;gap:10px;margin:26px 0 12px}
+  .p-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:max-content;gap:12px;flex:1;min-height:0;align-content:start;overflow:hidden}
+  .tile4x3{padding-top:75%}
+  .p-foot{margin-top:14px;display:flex;align-items:center;font-size:12px;color:var(--dim)}
+  .p-foot .sp{flex:1}
+
+  /* ---------- 长按面板 ---------- */
+  .sheet-wrap{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    z-index:99;background:rgba(0,0,0,.55);
+    display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+    gap:10px;padding-bottom:16px;
+  }
+  .sheet,.sheet-cancel{position:relative;z-index:100}
+  .sheet{width:460px;border-radius:20px;background:var(--panel);overflow:hidden}
+  .sheet-preview{padding:16px 16px 0}
+  .sheet-preview .thumb{width:100%;aspect-ratio:16/10;max-height:240px;border-radius:14px}
+  .sheet-id{padding:14px 20px 0}
+  .sheet-dims{display:flex;gap:14px;margin-top:4px;font-size:12px;color:var(--muted)}
+  .sheet-dims .mono{font-family:var(--mono)}
+  .sheet-slots{display:flex;gap:10px;padding:16px}
+  .slot-target{flex:1;border:1px solid var(--line);border-radius:14px;padding:13px 0;text-align:center;background:var(--panel)}
+  .slot-target b{display:block;font-size:14px;font-weight:500;color:var(--text)}
+  .slot-target span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+  .slot-target.active{border-color:var(--accent);background:var(--raise)}
+  .slot-target.active span{color:var(--accent)}
+  .sheet-two{display:flex}
+  .sheet-cell{flex:1;text-align:center;padding:15px 0;font-size:14px;color:var(--text)}
+  .sheet-cell + .sheet-cell{border-left:1px solid var(--line)}
+  .sheet-head{display:flex;align-items:center;gap:12px;padding:16px 20px}
+  .sheet-name{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .sheet-sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+  .sheet-div{height:1px;background:var(--line)}
+  .sheet-row{padding:14px 20px}
+  .sheet-row b{display:block;font-size:15px;font-weight:400;color:var(--text)}
+  .sheet-row span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+  .sheet-row.danger b{color:var(--warn)}
+  .sheet-danger{padding-top:20px}
+  .sheet-cancel{width:460px;text-align:center;padding:16px;border-radius:20px;background:var(--panel);font-size:15px;font-weight:500;color:var(--text)}
+
+  .theme-btn{
+    width:36px;height:36px;border-radius:50%;
+    background:var(--raise);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;margin-left:16px;flex:none;
+  }
+
+  /* =========== 方案 A =========== */
+  .a-body{flex:1;display:grid;grid-template-columns:420px 1fr;gap:24px;padding:0 32px 28px;min-height:0}
+  .a-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:26px 32px 20px;
+  }
+  .a-title{font-size:21px;font-weight:600;letter-spacing:-.01em}
+  .a-meta{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+  .a-meta .sep{width:1px;height:10px;background:var(--line2)}
+
+  .a-rail{display:flex;flex-direction:column;min-height:0}
+  .a-rail-label{font-size:12px;color:var(--dim);margin-bottom:10px}
+
+  .slot{display:flex;gap:14px;align-items:stretch;padding:14px 0}
+  .slot + .slot{border-top:1px solid var(--line)}
+  .slot .bar{width:3px;border-radius:2px;background:transparent;flex:none;align-self:center;height:64px}
+  .slot .bar.on{background:var(--warn)}
+  .slot.pinned{background:rgba(227,162,75,.09);border-radius:12px;border-top:0;padding-left:10px;padding-right:10px}
+  .board.light .slot.pinned{background:rgba(178,111,20,.08)}
+  .slot .thumb{width:80px;height:104px;border-radius:10px;flex:none}
+  .slot-info{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0}
+  .slot-name{font-size:12px;color:var(--dim)}
+  .slot-state{font-size:17px;font-weight:500;letter-spacing:-.005em}
+  .slot-sub{font-size:12px;color:var(--muted)}
+  .slot-sub.link{color:var(--accent)}
+
+  .a-actions{margin-top:18px;display:flex;flex-direction:column;gap:9px}
+  .btn{
+    height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:500;letter-spacing:.01em;
+  }
+  .btn.primary{border:1px solid var(--accent);color:var(--accent);background:transparent}
+  .btn.ghost{color:var(--text)}
+
+  .a-foot{
+    margin-top:auto;padding-top:16px;border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:12px;color:var(--muted);
+  }
+  .a-foot b{color:var(--text);font-weight:500}
+  .a-foot .lnk{color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+
+  .a-grid{display:flex;flex-direction:column;min-height:0}
+  .grid-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .grid-head .sp{flex:1}
+  .pool{font-size:13px;padding:5px 12px;border-radius:999px;color:var(--muted);border:1px solid transparent}
+  .pool.act{background:var(--raise);color:var(--text);border-color:var(--line2)}
+
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0;flex:1}
+  .tile{border-radius:11px;position:relative;overflow:hidden}
+  .tile .tag{
+    position:absolute;left:7px;top:7px;z-index:2;
+    font-size:10px;color:rgba(255,255,255,.72);
+    background:rgba(0,0,0,.42);padding:1px 5px;border-radius:4px;
+  }
+  .use{
+    position:absolute;left:7px;bottom:7px;z-index:2;font-size:10px;
+    padding:2px 5px;border-radius:4px;background:var(--accent);color:#06110D;
+  }
+  .board.light .use{color:#fff}
+  .tile .nm{
+    position:absolute;left:0;right:0;bottom:0;z-index:2;
+    padding:16px 8px 7px;font-size:10px;color:rgba(255,255,255,.6);
+    background:linear-gradient(transparent,rgba(0,0,0,.6));
+    font-family:var(--mono);
+  }
+  .grid-foot{margin-top:14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .grid-foot .go{color:var(--accent)}
+
+  /* =========== 方案 B =========== */
+  .b-body{flex:1;padding:0 30px 24px;display:flex;flex-direction:column;min-height:0}
+  .b-top{display:flex;align-items:center;justify-content:space-between;padding:22px 30px 16px}
+  .b-strip{
+    display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);
+    padding:11px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .b-strip .k{color:var(--dim)}
+  .b-strip .v{color:var(--text)}
+  .b-strip .sp{flex:1}
+
+  .b-slots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .b-card{
+    background:var(--panel);border-radius:16px;padding:14px;
+    display:flex;gap:14px;align-items:center;
+  }
+  .b-card .thumb{width:70px;height:92px;border-radius:8px;flex:none}
+  .b-card .txt{min-width:0}
+  .b-card .nm{font-size:12px;color:var(--dim);margin-bottom:6px}
+  .b-card .st{font-size:17px;font-weight:500}
+  .b-card .sb{font-size:12px;color:var(--muted);margin-top:5px}
+
+  .b-actions{display:flex;gap:10px;margin-top:14px}
+  .b-actions .btn{flex:1}
+
+  .b-pools{display:flex;align-items:center;gap:10px;margin:24px 0 12px}
+  .b-pools .sp{flex:1}
+  .b-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;flex:1;min-height:0}
+  .b-grid .tile{border-radius:10px}
+
+  .b-foot{
+    margin-top:14px;display:flex;align-items:center;gap:18px;
+    font-size:12px;color:var(--dim);
+  }
+  .b-foot .sp{flex:1}
+  .b-foot .item{display:flex;align-items:center;gap:6px}
+  .b-foot .item b{color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+
+<div class="doc-head">
+  <h1>随机壁纸 · 平板主页重设计</h1>
+  <p>横屏用双栏——左栏固定「现在是什么 + 能做什么」，右栏铺开图片；竖屏宽度不够，自动切成单列，把缩略图做到 3 列大图。横屏按 1440×900、竖屏按 900×1440 出图，尺寸正好是实机的一半。</p>
+</div>
+
+<!-- ================= 方案 A ================= -->
+<section class="case">
+  <div class="case-label"><b>方案 A · 双栏工作台</b><span>左栏固定「现在是什么 + 能做什么」，右栏铺开图片</span></div>
+
+  <div class="board" id="boardA">
+    <div class="a-head">
+      <div class="a-title">随机壁纸</div>
+      <div class="a-meta">
+        <span style="display:flex;align-items:center;gap:7px"><i class="dot"></i>监听中</span>
+        <span class="sep"></span>
+        <span class="m">横屏 2880 × 1800</span>
+        <span class="sep"></span>
+        <span class="m">上次 4 分钟前</span>
+        <span class="theme-btn">☀</span>
+      </div>
+    </div>
+
+    <div class="a-body">
+      <!-- 左栏 -->
+      <div class="a-rail">
+        <div class="a-rail-label">当前壁纸</div>
+
+        <div class="slot">
+          <i class="bar"></i>
+          <div class="thumb p1"></div>
+          <div class="slot-info">
+            <div class="slot-name">锁屏</div>
+            <div class="slot-state">当前随机改变</div>
+            <div class="slot-sub">亮屏时自动换 · 冷却剩 1 分</div>
+          </div>
+        </div>
+
+        <div class="slot pinned">
+          <i class="bar on"></i>
+          <div class="thumb p5"></div>
+          <div class="slot-info">
+            <div class="slot-name">桌面</div>
+            <div class="slot-state" style="color:var(--warn)">已固定</div>
+            <div class="slot-sub link">恢复随机</div>
+          </div>
+        </div>
+
+        <div class="a-actions">
+          <div class="btn primary">随机一下</div>
+          <div class="btn ghost">导入图片</div>
+        </div>
+
+        <div class="a-foot">
+          <span>保活设置 · 运行日志</span>
+          <span class="m"><b>94</b> MB</span>
+        </div>
+      </div>
+
+      <!-- 右栏 -->
+      <div class="a-grid">
+        <div class="grid-head">
+          <span class="pool act">横屏池 <span class="m">17</span></span>
+          <span class="pool">竖屏池 <span class="m">33</span></span>
+          <span class="sp"></span>
+          <span style="font-size:12px;color:var(--muted)">换一批</span>
+        </div>
+
+        <div class="tiles">
+          <div class="thumb tile p2"><span class="use">锁屏</span></div>
+          <div class="thumb tile p3"></div>
+          <div class="thumb tile p4"></div>
+          <div class="thumb tile p7"><span class="use">桌面</span></div>
+          <div class="thumb tile p8"></div>
+          <div class="thumb tile p9"></div>
+        </div>
+
+        <div class="grid-foot">
+          <span>共 <span class="m">17</span> 张 · 主页展示 <span class="m">6</span> 张</span>
+          <span class="go">查看全部</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><em>为什么这样分</em>状态和操作左手就能点到，图片占满右侧，缩略图从 90px 提到 240px，能看清内容。</div>
+    <div><em>保活与日志</em>降级为左栏底部一行文字入口，点开是独立页。不再占首屏。</div>
+    <div><em>信息密度</em>顶部一行用等宽字承载「方向 / 分辨率 / 上次切换」，扫描性强，也不吵。</div>
+  </div>
+</section>
+
+<!-- ================= 浅色 ================= -->
+<section class="case">
+  <div class="case-label"><b>方案 A · 浅色主题</b><span>同一个布局，右上角按钮切换，选择会被记住</span></div>
+  <div id="aLightMount"></div>
+  <div class="notes">
+    <div><em>切换位置</em>右上角圆形按钮，深色显示太阳、浅色显示月亮。放在状态信息的末端，不抢主操作。</div>
+    <div><em>配色不是反相</em>底是暖白 #F6F6F3 而非纯白，绿色压深到 #128F6C 才能在白底上读得清。</div>
+    <div><em>图片更突出</em>浅底时照片是唯一的深色块，视线会自然落到壁纸上。</div>
+  </div>
+</section>
+
+<!-- ================= 长按面板 ================= -->
+<section class="case">
+  <div class="case-label"><b>长按图片 · 操作面板</b><span>替代系统默认的圆角矩形弹窗</span></div>
+  <div id="sheetDarkMount" style="margin-bottom:24px"></div>
+  <div id="sheetLightMount"></div>
+  <div class="notes">
+    <div><em>一个想法</em>不是「动作清单」，而是回答「这张图怎么用」——先用真实比例把它铺成壁纸的样子，再把两个槽位做成可以放进去的目标。</div>
+    <div><em>记忆点</em>图以壁纸的样子出现在面板顶部，而不是 46px 的小头像。这是这一版唯一夸张的地方，其余全部收敛。</div>
+    <div><em>有信息</em>槽位目标会显示「正在使用 / 固定到此」，选之前就知道这张图现在在哪。删除单独一行、琥珀色、隔一条线。</div>
+  </div>
+</section>
+
+<!-- ================= 竖屏 深色 ================= -->
+<section class="case">
+  <div class="case-label"><b>竖屏 · 深色</b><span>1800×2880 放不下双栏，宽度不足时自动切成单列</span></div>
+
+  <div class="board portrait" id="boardP">
+    <div class="p-head">
+      <div class="p-top">
+        <div class="p-title">随机壁纸</div>
+        <div class="theme-btn">☀</div>
+      </div>
+      <div class="p-meta">
+        <span style="display:flex;align-items:center;gap:7px"><i class="dot"></i>监听中</span>
+        <span class="sep"></span>
+        <span class="m">竖屏 1800 × 2880</span>
+        <span class="sep"></span>
+        <span class="m">上次 4 分钟前</span>
+      </div>
+    </div>
+
+    <div class="p-body">
+      <div class="slot">
+        <i class="bar"></i>
+        <div class="thumb p1"></div>
+        <div class="slot-info">
+          <div class="slot-name">锁屏</div>
+          <div class="slot-state">当前随机改变</div>
+          <div class="slot-sub">亮屏时自动换 · 冷却剩 1 分</div>
+        </div>
+      </div>
+      <div class="slot pinned">
+        <i class="bar on"></i>
+        <div class="thumb p5"></div>
+        <div class="slot-info">
+          <div class="slot-name">桌面</div>
+          <div class="slot-state" style="color:var(--warn)">已固定</div>
+          <div class="slot-sub link">恢复随机</div>
+        </div>
+      </div>
+
+      <div class="p-actions">
+        <div class="btn primary">随机一下</div>
+        <div class="btn ghost">导入图片</div>
+      </div>
+
+      <div class="p-pools">
+        <span class="pool act">竖屏池 <span class="m">33</span></span>
+        <span class="pool">横屏池 <span class="m">17</span></span>
+        <span class="sp" style="flex:1"></span>
+        <span style="font-size:12px;color:var(--muted)">换一批</span>
+      </div>
+
+      <div class="p-grid">
+        <div class="thumb tile tile4x3 p2"></div>
+        <div class="thumb tile tile4x3 p3"></div>
+        <div class="thumb tile tile4x3 p4"><span class="use">锁屏</span></div>
+        <div class="thumb tile tile4x3 p6"></div>
+        <div class="thumb tile tile4x3 p7"></div>
+        <div class="thumb tile tile4x3 p8"></div>
+      </div>
+
+      <div class="p-foot">
+        <span>保活设置 · 运行日志</span>
+        <span class="sp"></span>
+        <span class="m">94 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><em>为什么改成单列</em>竖屏可用宽度只有约 983dp，左栏 420dp 占掉四成，图片就只剩窄窄一条。单列把缩略图做到 3 列大图。</div>
+    <div><em>按钮并排</em>竖屏纵向空间紧，两个操作放一行，省下 56dp 高度。</div>
+    <div><em>信息不丢</em>状态、尺寸、上次换图仍然在标题下方一行，没有为了省地方砍掉。</div>
+  </div>
+</section>
+
+<!-- ================= 竖屏 浅色 ================= -->
+<section class="case">
+  <div class="case-label"><b>竖屏 · 浅色</b><span>同一套布局，标题与正文转为深色</span></div>
+  <div id="pLightMount"></div>
+  <div class="notes">
+    <div><em>标题变黑</em>浅色下所有正文默认文字走 #16181C，不再有发虚的浅灰字。</div>
+    <div><em>强调色压深</em>绿色 #128F6C、琥珀 #B26F14，保证白底上的对比度。</div>
+    <div><em>图更重</em>浅底里照片是唯一的深色块，视线自然落到壁纸上。</div>
+  </div>
+</section>
+
+<script>
+  const srcBoard = document.getElementById('boardA');
+  const clone = srcBoard.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.classList.add('light');
+  clone.querySelector('.theme-btn').textContent = '☾';
+  document.getElementById('aLightMount').appendChild(clone);
+
+  const pBoard = document.getElementById('boardP');
+  const pClone = pBoard.cloneNode(true);
+  pClone.removeAttribute('id');
+  pClone.classList.add('light');
+  pClone.querySelector('.theme-btn').textContent = '☾';
+  document.getElementById('pLightMount').appendChild(pClone);
+
+  const sheetHTML = `
+    <div class="sheet-wrap">
+      <div class="sheet">
+        <div class="sheet-preview"><div class="thumb p3"></div></div>
+        <div class="sheet-id">
+          <div class="sheet-name">1787540725150.jpg</div>
+        </div>
+        <div class="sheet-slots">
+          <div class="slot-target active"><b>已在锁屏</b><span>当前使用中</span></div>
+          <div class="slot-target"><b>设为桌面</b><span>锁定这张</span></div>
+        </div>
+        <div class="sheet-div"></div>
+        <div class="sheet-two">
+          <div class="sheet-cell">调整构图</div>
+          <div class="sheet-cell">移到竖屏池</div>
+        </div>
+        <div class="sheet-div"></div>
+        <div class="sheet-cell sheet-danger" style="color:var(--warn)">删除这张图片</div>
+      </div>
+      <div class="sheet-cancel">取消</div>
+    </div>`;
+
+  function sheetBoard(light){
+    const b = document.getElementById('boardA').cloneNode(true);
+    b.removeAttribute('id');
+    if (light) b.classList.add('light');
+    const wrap = document.createElement('div');
+    wrap.innerHTML = sheetHTML;
+    b.appendChild(wrap.firstElementChild);
+    return b;
+  }
+  document.getElementById('sheetDarkMount').appendChild(sheetBoard(false));
+  document.getElementById('sheetLightMount').appendChild(sheetBoard(true));
+</script>
+</body>
+</html>

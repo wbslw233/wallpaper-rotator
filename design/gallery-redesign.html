@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>随机壁纸 · 图库重设计</title>
+<style>
+  :root{
+    --ink:#0B0C0F; --panel:#131519; --raise:#1A1D23;
+    --line:#23262C; --line2:rgba(255,255,255,.11);
+    --text:#E7E9ED; --muted:#868C96; --dim:#5C6169;
+    --accent:#4FD1A5; --warn:#E3A24B;
+    --mono:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{
+    background:#06070A;color:#E7E9ED;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:56px 40px 96px;
+  }
+  .doc{max-width:1440px;margin:0 auto 40px}
+  .doc h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .doc p{font-size:13px;color:#868C96;margin-top:8px;line-height:1.7;max-width:70ch}
+
+  .case{max-width:1440px;margin:0 auto 60px}
+  .case-label{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .case-label b{font-size:15px;font-weight:600}
+  .case-label span{font-size:12px;color:#868C96}
+  .notes{display:flex;gap:28px;margin-top:14px;font-size:12px;color:#868C96;line-height:1.7}
+  .notes div{flex:1}
+  .notes em{font-style:normal;color:#E7E9ED;display:block;margin-bottom:3px;font-size:12px}
+
+  /* ---------- 画板 ---------- */
+  .board{
+    width:1440px;height:900px;background:var(--ink);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    display:flex;flex-direction:column;color:var(--text);isolation:isolate;
+  }
+  .board.portrait{width:900px;height:1440px}
+  .board.light{
+    --ink:#F6F6F3; --panel:#FFFFFF; --raise:#EDEDE8;
+    --text:#16181C; --muted:#6B7078; --line:#DEDED7; --line2:rgba(0,0,0,.12);
+    --dim:#8A8F97; --accent:#128F6C; --warn:#B26F14;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .gbar{display:flex;align-items:center;padding:22px 28px 14px 20px}
+  .back{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:4px;color:var(--text);flex:none}
+  .gtxt{flex:1;min-width:0}
+  .gtitle{font-size:21px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gsub{font-size:12px;color:var(--muted);margin-top:3px}
+  .act{font-size:13px;color:var(--accent);padding:6px 8px}
+
+  /* ---------- 筛选行 ---------- */
+  .gchips{display:flex;align-items:center;gap:8px;padding:0 24px}
+  .gchip{font-size:12px;padding:8px 12px;border-radius:999px;color:var(--muted);background:var(--panel)}
+  .gchip.act{background:var(--raise);color:var(--text)}
+  .gsort{font-size:12px;color:var(--muted);padding:6px 8px}
+  .gsort.on{color:var(--accent)}
+  .gsp{flex:1}
+
+  /* ---------- 网格 ---------- */
+  .ggrid{
+    flex:1;min-height:0;display:grid;align-content:start;
+    grid-auto-rows:max-content;gap:12px;
+    padding:16px 24px 20px;overflow:hidden;
+  }
+  .ggrid.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .board.light .tile{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .ggrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ghead{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--text);padding:16px 0 8px;background:var(--ink)}
+
+  .tile{position:relative;display:block;padding-top:75%;border-radius:12px;overflow:hidden;background:#20242B}
+  .tile::after{
+    content:"";position:absolute;top:0;left:0;right:0;bottom:0;
+    background:radial-gradient(120% 90% at 30% 15%,rgba(255,255,255,.14),transparent 60%);
+  }
+  .tag{
+    position:absolute;left:8px;top:8px;z-index:2;font-size:10px;
+    color:rgba(255,255,255,.8);background:rgba(0,0,0,.42);
+    padding:1px 5px;border-radius:4px;
+  }
+  .use{
+    position:absolute;left:8px;bottom:8px;z-index:2;font-size:10px;
+    padding:2px 5px;border-radius:4px;
+    background:rgba(0,0,0,.6);color:var(--accent);
+    border:1px solid var(--accent);
+  }
+
+  .p1{background:linear-gradient(145deg,#2B3A46,#0F1519 55%,#3E2F2A)}
+  .p2{background:linear-gradient(160deg,#3B4A3A,#141A16 60%,#6B5B3E)}
+  .p3{background:linear-gradient(150deg,#4A3A46,#17121A 60%,#2E3D52)}
+  .p4{background:linear-gradient(155deg,#3F4A55,#101519 55%,#585043)}
+  .p5{background:linear-gradient(140deg,#553F35,#181210 60%,#2C3941)}
+  .p6{background:linear-gradient(150deg,#2E4A46,#0E1614 60%,#4A4335)}
+  .p7{background:linear-gradient(160deg,#43404F,#121118 60%,#33505A)}
+  .p8{background:linear-gradient(150deg,#4B4B36,#151510 60%,#3A3140)}
+  .p9{background:linear-gradient(145deg,#37424E,#0F1216 60%,#55463C)}
+</style>
+</head>
+<body>
+
+<div class="doc">
+  <h1>图库 · 重设计</h1>
+  <p>排序取「最新」，分组打开，按导入批次切割。横屏 4 列、竖屏 3 列，缩略图统一 4:3，和主页同一套卡片。下方每个画板都是实机的一半尺寸。</p>
+</div>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 深色</b><span>1440 × 900</span></div>
+  <div id="m1"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 浅色</b><span>1440 × 900</span></div>
+  <div id="m2"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 深色</b><span>900 × 1440，列数降到 3</span></div>
+  <div id="m3"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 浅色</b><span>900 × 1440</span></div>
+  <div id="m4"></div>
+</section>
+
+<script>
+  const GROUPS = [
+    { label: '12-07 14:20', count: 4, items: ['1787540725150','1787540715222','1787540702669','1787540692094'] },
+    { label: '12-06 21:05', count: 5, items: ['1787540574993','1787540553019','1787540448471','1787540443993','1787538730664'] },
+    { label: '11-20 18:02', count: 8, items: ['1787538355977','1787538353587','1787538336680','1787538281908','1787538004704','1787537997312','1731423324486','1787540776402'] }
+  ];
+  const PAT = ['p2','p3','p4','p6','p7','p8','p9','p1','p5'];
+  // 横屏池里放了两张竖图（手动挪进来的），竖屏池里放了一张横图
+  const BADGE_LAND = new Set(['1787540553019','1787538336680']);
+  const BADGE_PORT = new Set(['1787540776402']);
+  const USAGE = { '1787540725150':'锁屏', '1787540692094':'桌面' };
+
+  function board({ portrait, light, pool, total }) {
+    const el = document.createElement('div');
+    el.className = 'board' + (portrait ? ' portrait' : '') + (light ? ' light' : '');
+    const cols = portrait ? 'c3' : 'c4';
+
+    let html = `
+      <div class="gbar">
+        <div class="back"><svg width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9 2 L2 9 L9 16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="gtxt">
+          <div class="gtitle">${pool === 'land' ? '横屏池' : '竖屏池'} ${total} 张</div>
+        </div>
+        <div class="act">选择</div>
+      </div>
+      <div class="gchips">
+        <div class="gchip ${pool === 'land' ? 'act' : ''}">横屏</div>
+        <div class="gchip ${pool === 'port' ? 'act' : ''}">竖屏</div>
+        <div class="gsp"></div>
+        <div class="gsort">最新</div>
+        <div class="gsort on">分组</div>
+      </div>
+      <div class="ggrid ${cols}">`;
+
+    let n = 0;
+    GROUPS.forEach(g => {
+      html += `<div class="ghead"><span>${g.label}</span><span>${g.count} 张</span></div>`;
+      g.items.forEach(name => {
+        const p = PAT[n % PAT.length]; n++;
+        const badged = pool === 'land' ? BADGE_LAND.has(name) : BADGE_PORT.has(name);
+        const badge = badged ? `<span class="tag">${pool === 'land' ? '竖' : '横'}</span>` : '';
+        const use = USAGE[name] ? `<span class="use">${USAGE[name]}</span>` : '';
+        html += `<div class="tile ${p}">${badge}${use}</div>`;
+      });
+    });
+
+    html += `</div>`;
+    el.innerHTML = html;
+    return el;
+  }
+
+  document.getElementById('m1').appendChild(board({ portrait:false, light:false, pool:'land', total:17 }));
+  document.getElementById('m2').appendChild(board({ portrait:false, light:true,  pool:'land', total:17 }));
+  document.getElementById('m3').appendChild(board({ portrait:true,  light:false, pool:'port', total:33 }));
+  document.getElementById('m4').appendChild(board({ portrait:true,  light:true,  pool:'port', total:33 }));
+</script>
+</body>
+</html>

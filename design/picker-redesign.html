@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>随机壁纸 · 导入图片（改后）</title>
+<style>
+  :root{
+    --ink:#0B0C0F; --panel:#131519; --raise:#1A1D23;
+    --line:#23262C; --line2:rgba(255,255,255,.11);
+    --text:#E7E9ED; --muted:#868C96; --dim:#5C6169;
+    --accent:#4FD1A5; --warn:#E3A24B; --onaccent:#06110D;
+    --mask:rgba(79,209,165,.22);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{
+    background:#06070A;color:#E7E9ED;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:56px 40px 96px;
+  }
+  .doc{max-width:1440px;margin:0 auto 40px}
+  .doc h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .doc p{font-size:13px;color:#868C96;margin-top:8px;line-height:1.7;max-width:74ch}
+
+  .case{max-width:1440px;margin:0 auto 60px}
+  .case-label{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .case-label b{font-size:15px;font-weight:600}
+  .case-label span{font-size:12px;color:#868C96}
+
+  .board{
+    width:1440px;height:900px;background:var(--ink);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    display:flex;flex-direction:column;color:var(--text);isolation:isolate;
+  }
+  .board.portrait{width:900px;height:1440px}
+  .board.light{
+    --ink:#F6F6F3; --panel:#FFFFFF; --raise:#EDEDE8;
+    --line:#DEDED7; --line2:rgba(0,0,0,.12);
+    --text:#16181C; --muted:#6B7078; --dim:#8A8F97;
+    --accent:#128F6C; --warn:#B26F14; --onaccent:#FFFFFF;
+    --mask:rgba(18,143,108,.18);
+  }
+
+  /* 顶栏 */
+  .pbar{display:flex;align-items:center;padding:24px 28px 8px 20px}
+  .back{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:4px;color:var(--text);flex:none}
+  .ptxt{flex:1;min-width:0}
+  .ptitle{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 相册 chips + 右端渐隐 */
+  .bwrap{position:relative;padding:0 16px 10px;min-height:44px}
+  .buckets{display:flex;gap:8px;overflow:hidden}
+  .bwrap::after{
+    content:"";position:absolute;top:0;right:0;bottom:10px;width:56px;
+    background:linear-gradient(to right,transparent,var(--ink));
+  }
+  .bk{
+    font-size:13px;padding:6px 12px;border-radius:14px;
+    background:var(--panel);color:var(--muted);white-space:nowrap;flex:none;
+  }
+  .bk.act{background:var(--accent);color:var(--onaccent)}
+
+  /* 网格 */
+  .pgrid{
+    flex:1;min-height:0;overflow:hidden;padding:4px 12px 8px;
+    display:grid;gap:6px;align-content:start;
+  }
+  .day{
+    grid-column:1 / -1;display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:500;color:var(--text);
+    padding:16px 0 2px;
+  }
+  .day span{font-size:12px;font-weight:400;color:var(--muted)}
+
+  .cell{position:relative;width:100%;padding-top:100%;border-radius:6px;overflow:hidden;background:#20242B}
+  .cell .pic{position:absolute;top:0;left:0;right:0;bottom:0}
+  .cell .mask{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;display:none;background:var(--mask)}
+  .cell.on .mask{display:block}
+
+  .pick{
+    position:absolute;top:6px;left:6px;z-index:2;
+    width:22px;height:22px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.85);
+    background:rgba(0,0,0,.3);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:rgba(255,255,255,.9);
+  }
+  .cell.on .pick{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+
+  .vert{
+    position:absolute;right:6px;bottom:6px;z-index:2;
+    font-size:10px;padding:1px 5px;border-radius:4px;
+    background:rgba(0,0,0,.55);color:rgba(255,255,255,.9);
+  }
+
+  /* 底部条 */
+  .pfoot{display:flex;align-items:center;gap:12px;padding:12px 20px 16px;border-top:1px solid var(--line2)}
+  .pfoot .left{flex:1;min-width:0}
+  .pfoot .l1{font-size:14px;color:var(--text)}
+  .pfoot .l2{font-size:12px;color:var(--muted);margin-top:2px}
+  .link{font-size:13px;color:var(--accent);padding:8px 10px;border-radius:8px}
+  .next{
+    height:46px;padding:0 26px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:var(--onaccent);font-size:14px;font-weight:500;
+  }
+
+  .g1{background:linear-gradient(150deg,#2B3A46,#12181C 60%,#3E2F2A)}
+  .g2{background:linear-gradient(160deg,#3B4A3A,#141A16 60%,#6B5B3E)}
+  .g3{background:linear-gradient(150deg,#4A3A46,#17121A 60%,#2E3D52)}
+  .g4{background:linear-gradient(155deg,#3F4A55,#101519 55%,#585043)}
+  .g5{background:linear-gradient(140deg,#553F35,#181210 60%,#2C3941)}
+  .g6{background:linear-gradient(150deg,#2E4A46,#0E1614 60%,#4A4335)}
+  .g7{background:linear-gradient(160deg,#43404F,#121118 60%,#33505A)}
+  .g8{background:linear-gradient(150deg,#4B4B36,#151510 60%,#3A3140)}
+</style>
+</head>
+<body>
+
+<div class="doc">
+  <h1>导入图片 · 改后四态</h1>
+  <p>改动：选中态整块加遮罩、底部加「全选」、竖图带角标并在底部统计横竖比例、间距 4→6 圆角 3→6、右上「刷新」移除、顶部引导语改为首次出现、按日期分段、相册行右端加渐隐提示可滑。默认「全部」，共 58 张，已选 3 张。</p>
+</div>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 深色</b><span>13 列</span></div>
+  <div id="m1"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>横屏 · 浅色</b><span>选中遮罩换成淡绿</span></div>
+  <div id="m2"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 深色</b><span>8 列</span></div>
+  <div id="m3"></div>
+</section>
+
+<section class="case">
+  <div class="case-label"><b>竖屏 · 浅色</b><span>纵向空间更长，能看到三组日期</span></div>
+  <div id="m4"></div>
+</section>
+
+<script>
+  const BUCKETS = ['全部', '相机', '截图', '微信图片', '下载', 'Pixiv', '壁纸收藏夹 2024 冬季精选', '小红书'];
+  const DAYS = [
+    { label: '今天', count: 12 },
+    { label: '昨天', count: 18 },
+    { label: '12 月 5 日', count: 28 }
+  ];
+  // 索引 → 选中序号（横 2 张 + 竖 1 张）
+  const PICKED = { 2: 1, 5: 2, 14: 3 };
+  // 这些索引是竖图
+  const VERT = new Set([5, 9, 14, 21, 30, 37]);
+
+  function board({ portrait, light }) {
+    const el = document.createElement('div');
+    el.className = 'board' + (portrait ? ' portrait' : '') + (light ? ' light' : '');
+    const cols = portrait ? 8 : 13;
+    const rowsPerGroup = portrait ? 4 : 2;
+
+    let cells = '';
+    let idx = 0;
+    DAYS.forEach(d => {
+      cells += `<div class="day">${d.label}<span>${d.count} 张</span></div>`;
+      const show = Math.min(d.count, cols * rowsPerGroup);
+      for (let i = 0; i < show; i++) {
+        const g = 'g' + ((idx % 8) + 1);
+        const n = PICKED[idx];
+        const v = VERT.has(idx);
+        cells += `<div class="cell ${n ? 'on' : ''}">
+          <div class="pic ${g}"></div>
+          <div class="mask"></div>
+          <div class="pick">${n ? n : ''}</div>
+          ${v ? '<div class="vert">竖</div>' : ''}
+        </div>`;
+        idx++;
+      }
+    });
+
+    el.innerHTML = `
+      <div class="pbar">
+        <div class="back"><svg width="11" height="18" viewBox="0 0 11 18" fill="none"><path d="M9 2 L2 9 L9 16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ptxt"><div class="ptitle">选择照片</div></div>
+      </div>
+
+      <div class="bwrap">
+        <div class="buckets">
+          ${BUCKETS.map((b, i) => `<div class="bk ${i === 0 ? 'act' : ''}">${b}</div>`).join('')}
+        </div>
+      </div>
+
+      <div class="pgrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}</div>
+
+      <div class="pfoot">
+        <div class="left">
+          <div class="l1">已选 3 张　横 2 · 竖 1</div>
+          <div class="l2">最多 60 张</div>
+        </div>
+        <div class="link">全选 58</div>
+        <div class="next">下一步</div>
+      </div>`;
+    return el;
+  }
+
+  document.getElementById('m1').appendChild(board({ portrait:false, light:false }));
+  document.getElementById('m2').appendChild(board({ portrait:false, light:true  }));
+  document.getElementById('m3').appendChild(board({ portrait:true,  light:false }));
+  document.getElementById('m4').appendChild(board({ portrait:true,  light:true  }));
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+* text=auto
+
+# 构建脚本必须保持 LF，否则 macOS / Linux 上 ./gradlew 会报 bad interpreter
+gradlew text eol=lf
+*.sh text eol=lf
+
+*.jar binary
+*.apk binary
+*.png binary
+*.jpg binary
+*.webp binary
