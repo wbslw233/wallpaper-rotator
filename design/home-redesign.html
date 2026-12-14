@@ -153,6 +153,13 @@
   .a-title{font-size:21px;font-weight:600;letter-spacing:-.01em}
   .a-meta{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
   .a-meta .sep{width:1px;height:10px;background:var(--line2)}
+  /* v0.17：定时换图单列一行，设置入口改成齿轮圆钮 */
+  .a-meta-col{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .a-meta-sub{font-size:11px;color:var(--accent);opacity:.92}
+  .gear-btn{
+    width:36px;height:36px;border-radius:50%;background:var(--raise);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;margin-left:8px;flex:none;
+  }
 
   .a-rail{display:flex;flex-direction:column;min-height:0}
   .a-rail-label{font-size:12px;color:var(--dim);margin-bottom:10px}
@@ -192,7 +199,7 @@
   .pool{font-size:13px;padding:5px 12px;border-radius:999px;color:var(--muted);border:1px solid transparent}
   .pool.act{background:var(--raise);color:var(--text);border-color:var(--line2)}
 
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:0;flex:1}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0;flex:1}
   .tile{border-radius:11px;position:relative;overflow:hidden}
   .tile .tag{
     position:absolute;left:7px;top:7px;z-index:2;
@@ -266,13 +273,17 @@
   <div class="board" id="boardA">
     <div class="a-head">
       <div class="a-title">随机壁纸</div>
-      <div class="a-meta">
-        <span style="display:flex;align-items:center;gap:7px"><i class="dot"></i>监听中</span>
-        <span class="sep"></span>
-        <span class="m">横屏 2880 × 1800</span>
-        <span class="sep"></span>
-        <span class="m">上次 4 分钟前</span>
-        <span class="theme-btn">☀</span>
+      <div class="a-meta-col">
+        <div class="a-meta">
+          <span style="display:flex;align-items:center;gap:7px"><i class="dot"></i>监听中</span>
+          <span class="sep"></span>
+          <span class="m">横屏 2880 × 1800</span>
+          <span class="sep"></span>
+          <span class="m">上次 4 分钟前</span>
+          <span class="theme-btn">☀</span>
+          <span class="gear-btn"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12.00,1.60 L14.03,1.80 L14.83,5.16 L16.11,5.85 L19.35,4.65 L20.65,6.22 L18.84,9.17 L19.26,10.56 L22.40,12.00 L22.20,14.03 L18.84,14.83 L18.15,16.11 L19.35,19.35 L17.78,20.65 L14.83,18.84 L13.44,19.26 L12.00,22.40 L9.97,22.20 L9.17,18.84 L7.89,18.15 L4.65,19.35 L3.35,17.78 L5.16,14.83 L4.74,13.44 L1.60,12.00 L1.80,9.97 L5.16,9.17 L5.85,7.89 L4.65,4.65 L6.22,3.35 L9.17,5.16 L10.56,4.74 Z M12.00,8.50 A3.5,3.5 0 1 0 12.00,15.50 A3.5,3.5 0 1 0 12.00,8.50 Z"/></svg></span>
+        </div>
+        <div class="a-meta-sub">定时 每 10 分钟 · 全换</div>
       </div>
     </div>
 
@@ -307,8 +318,8 @@
         </div>
 
         <div class="a-foot">
-          <span>保活设置 · 运行日志</span>
-          <span class="m"><b>94</b> MB</span>
+          <span></span>
+          <span class="m">图库 <b>117</b> MB</span>
         </div>
       </div>
 
@@ -376,7 +387,10 @@
     <div class="p-head">
       <div class="p-top">
         <div class="p-title">随机壁纸</div>
-        <div class="theme-btn">☀</div>
+        <div style="display:flex;align-items:center">
+          <div class="theme-btn" style="margin-left:0">☀</div>
+          <div class="gear-btn"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12.00,1.60 L14.03,1.80 L14.83,5.16 L16.11,5.85 L19.35,4.65 L20.65,6.22 L18.84,9.17 L19.26,10.56 L22.40,12.00 L22.20,14.03 L18.84,14.83 L18.15,16.11 L19.35,19.35 L17.78,20.65 L14.83,18.84 L13.44,19.26 L12.00,22.40 L9.97,22.20 L9.17,18.84 L7.89,18.15 L4.65,19.35 L3.35,17.78 L5.16,14.83 L4.74,13.44 L1.60,12.00 L1.80,9.97 L5.16,9.17 L5.85,7.89 L4.65,4.65 L6.22,3.35 L9.17,5.16 L10.56,4.74 Z M12.00,8.50 A3.5,3.5 0 1 0 12.00,15.50 A3.5,3.5 0 1 0 12.00,8.50 Z"/></svg></div>
+        </div>
       </div>
       <div class="p-meta">
         <span style="display:flex;align-items:center;gap:7px"><i class="dot"></i>监听中</span>
@@ -429,9 +443,8 @@
       </div>
 
       <div class="p-foot">
-        <span>保活设置 · 运行日志</span>
         <span class="sp"></span>
-        <span class="m">94 MB</span>
+        <span class="m">图库 117 MB</span>
       </div>
     </div>
   </div>
